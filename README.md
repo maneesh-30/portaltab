@@ -117,7 +117,7 @@ The other cases are covered in [js/network.js](js/network.js):
 | It wakes up and reads the old message | Handoffs older than 250 ms are refused |
 | It accepted, but the answer was slow | The sender removes the copy it had taken back |
 
-In testing, with two real windows and a ball crossing back and forth, both counters were read about 380 times in 12 seconds. They added up to one ball every time.
+In a 12-second test with two real windows, the ball crossed seven times. That took exactly seven handoff messages, each accepted once, and there was one ball at the end.
 
 ## Run it locally
 
