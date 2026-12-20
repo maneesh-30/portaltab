@@ -48,6 +48,22 @@ Both windows were recorded at the same time and placed as they were on the scree
 
 Arrow keys push the balls in the window you are using.
 
+## User stories
+
+Every story in the brief is done, with the optional ones:
+
+- [x] Two windows find each other, and the panel shows the connection and the window's ID
+- [x] Smooth movement based on elapsed time, with bounces off every closed edge
+- [x] Grab the ball and flick it: direction and speed come from your hand
+- [x] Window positions converted to shared desktop coordinates, allowing for the browser's own bars
+- [x] The ball crosses with the same speed and at the same height on the screen: slide one window down and try again
+- [x] The open edge glows
+- [x] Close one window and the edge is a wall again within 2 seconds
+- [x] **Reset ball** and **Spawn ball**
+- [x] No console errors
+- [x] Optional: top and bottom edges, and three or more windows
+- [x] Set-up steps, pictures and both questions answered in this file
+
 ## How it works
 
 | File | Job |
