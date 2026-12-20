@@ -269,8 +269,9 @@ function updateSpeed() {
 }
 
 let messageTimer = 0;
-function say(text, duration = 2500) {
+function say(text, duration = 2500, isAtLeft = false) {
   $('message').textContent = text;
+  $('message').classList.toggle('at-left', isAtLeft);
   clearTimeout(messageTimer);
   messageTimer = setTimeout(() => { $('message').textContent = ''; }, duration);
 }
@@ -297,7 +298,10 @@ $('second').addEventListener('click', () => {
   const features = Object.entries(place).map(([key, value]) => `${key}=${Math.round(value)}`).join(',');
   const opened = window.open(location.href, '_blank', `popup,${features}`);
   if (!opened) say('The browser blocked it. Open this page in a second window yourself, then put them side by side.', 9000);
-  else if (!hasRoom) say('Now move this window to the left half of the screen. On Windows, press Win + Left arrow.', 12000);
+  else if (!hasRoom) {
+    // The new window covers the right half of this one, so keep to the left.
+    say('Now click here, then move this window to the left half of the screen. On Windows, press Win + Left arrow.', 20000, true);
+  }
 });
 
 /* ---------- Start and finish ---------- */

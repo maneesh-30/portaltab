@@ -103,8 +103,12 @@ export class Network {
       this.handlers.onClear();
     } else if (type === 'goodbye') {
       this.#forget(from);
-      // Everyone hears this, so agree on one adopter: the lowest id left.
-      if ([...this.peers.keys()].every((id) => this.id < id)) this.handlers.onAdopt(message.balls);
+      // Everyone hears this, so agree on one adopter: the lowest id left, with
+      // windows that can be seen going before tabs in the background.
+      const place = (isVisible, id) => `${isVisible ? 0 : 1} ${id}`;
+      const mine = place(this.describe().isVisible, this.id);
+      const isFirst = [...this.peers].every(([id, peer]) => mine < place(peer.isVisible, id));
+      if (isFirst) this.handlers.onAdopt(message.balls);
     }
   }
 

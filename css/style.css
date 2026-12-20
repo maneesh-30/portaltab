@@ -72,6 +72,7 @@ button:disabled { opacity: .5; cursor: default; }
 }
 #help { bottom: 18px; color: var(--text-soft); }
 #message { bottom: 64px; font-weight: 600; }
+#message.at-left { left: 18px; max-width: calc(50vw - 36px); transform: none; text-align: left; }
 #message:empty { display: none; }
 
 @media (max-width: 560px), (max-height: 420px) {

@@ -31,7 +31,9 @@ export function getWindowBounds(id) {
 
   // Until the mouse has told us, assume equal borders left, right and bottom,
   // with the tabs and address bar taking up the rest at the top.
-  let offsetX = Math.max(0, frameWidth / 2);
+  // A side border is never wider than 8px, so anything more is a docked panel,
+  // such as the developer tools.
+  let offsetX = Math.min(8, Math.max(0, frameWidth / 2));
   let offsetY = Math.max(0, frameHeight - offsetX);
   if (measured && measured.frame.width === frameWidth && measured.frame.height === frameHeight) {
     offsetX = measured.x;
