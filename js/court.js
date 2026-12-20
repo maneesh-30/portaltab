@@ -28,11 +28,12 @@ export class Court {
     this.ratio = ratio;
   }
 
-  draw({ bounds, portals, balls, ghosts, glow }) {
+  draw({ bounds, portals, balls, ghosts, trail, glow }) {
     const ctx = this.context;
     ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     this.#drawCourt(bounds);
     for (const portal of portals) this.#drawPortal(portal, bounds, glow);
+    for (const piece of trail) this.#drawTrail(piece);
     for (const ball of ghosts) this.#drawBall(ball);
     for (const ball of balls) this.#drawBall(ball);
   }
@@ -94,6 +95,17 @@ export class Court {
     if (from > 0) ctx.fillRect(from - 4, 0, 8, 26);
     if (to < (isHorizontal(side) ? bounds.height : bounds.width)) ctx.fillRect(to - 4, 0, 8, 26);
     ctx.restore();
+  }
+
+  #drawTrail({ from, to, strength }) {
+    const ctx = this.context;
+    ctx.globalAlpha = strength * 0.4;
+    ctx.strokeStyle = COLORS.ball;
+    ctx.lineWidth = RADIUS * 1.7 * strength;
+    ctx.beginPath();
+    line(ctx, from.x, from.y, to.x, to.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   #drawBall({ x, y, angle }) {

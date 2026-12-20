@@ -3,7 +3,7 @@
  *
  * Messages (every one also carries `from`, the sender's window id):
  *   hello     just opened; everyone answers with presence
- *   presence  { bounds, isVisible, balls }  sent every HEARTBEAT ms and on any move
+ *   presence  { bounds, isVisible, balls, settings }  sent every HEARTBEAT ms and on any move
  *   handoff   { to, transfer, sentAt, crossing, ball }  ball goes through a portal
  *   accepted  { to, transfer }  the ball arrived
  *   ghost     { to, crossing, ball }  where to draw a ball that is halfway through
@@ -89,6 +89,7 @@ export class Network {
       const isNew = !this.peers.has(from);
       this.peers.set(from, { bounds, isVisible, balls, lastSeen: this.now() });
       if (isNew) this.announce();
+      if (message.settings) this.handlers.onSettings(message.settings);
       this.handlers.onPeersChange();
     } else if (type === 'handoff') this.#accept(message);
     else if (type === 'accepted') {

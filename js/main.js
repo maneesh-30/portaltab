@@ -1,8 +1,9 @@
 /** Runs one window: its balls, its walls and its panel. */
 import { calibrate, enterFrom, findPortals, getWindowBounds, leaveThrough, OPPOSITE } from './geometry.js';
-import { advance, clamp, collidePair, flickVelocity, keepInside, MAX_SPEED, RADIUS } from './physics.js';
+import { advance, clamp, collidePair, flickVelocity, GRAVITY, keepInside, MAX_SPEED, RADIUS, separate } from './physics.js';
 import { HEARTBEAT, Network } from './network.js';
 import { Court } from './court.js';
+import { Trails } from './trail.js';
 
 const MAX_BALLS = 12; // across all windows
 const GRAB_DISTANCE = RADIUS * 2.5; // generous, because the ball is moving
@@ -20,10 +21,12 @@ const sharedNow = () => performance.timeOrigin + performance.now();
 const id = crypto.randomUUID();
 const court = new Court($('court'));
 const ghosts = new Map(); // ball id -> { x, y, angle, until }
+const trails = new Trails();
 let balls = [];
 let bounds = getWindowBounds(id);
 let portals = [];
 let held = null; // { ball, samples, pointer }
+let settings = { isPaused: false, hasGravity: false, changedAt: 0 }; // the same in every window
 
 /* ---------- Other windows ---------- */
 
@@ -31,15 +34,22 @@ const network = new Network({
   id,
   channel: new BroadcastChannel('portaltab-sync'),
   now: sharedNow,
-  describe: () => ({ bounds, isVisible: !document.hidden, balls: balls.length }),
+  describe: () => ({ bounds, isVisible: !document.hidden, balls: balls.length, settings }),
   onPeersChange: updatePortals,
+
+  /** Settings come with every heartbeat, so a window that opens later catches up too. */
+  onSettings(theirs) {
+    if (theirs.changedAt <= settings.changedAt) return;
+    settings = theirs;
+    updatePanel();
+  },
 
   onArrive({ crossing, ball, sentAt }) {
     const arrived = { ...ball, ...enterFrom(crossing, bounds) };
     balls.push(arrived);
     ghosts.delete(ball.id);
     // It kept moving while the message was on its way.
-    advance(arrived, bounds, portals, Math.min((sharedNow() - sentAt) / 1000, LONGEST_FRAME));
+    advance(arrived, bounds, portals, Math.min((sharedNow() - sentAt) / 1000, LONGEST_FRAME), gravity());
     say(`Ball in from the ${OPPOSITE[crossing.side]}`);
     ballsChanged();
   },
@@ -89,6 +99,15 @@ function checkBounds() {
   updatePortals();
 }
 
+/** Changes a setting here and, through the announcement, everywhere else. */
+function change(setting) {
+  settings = { ...settings, ...setting, changedAt: sharedNow() };
+  network.announce();
+  updatePanel();
+}
+
+const gravity = () => (settings.hasGravity ? GRAVITY : 0);
+
 /* ---------- Balls ---------- */
 
 /** Tells everyone at once, so the counters do not wait for the next heartbeat. */
@@ -113,6 +132,7 @@ function spawnBall() {
 function removeBalls() {
   balls = [];
   ghosts.clear();
+  trails.clear();
   held = null;
   updatePanel();
 }
@@ -121,7 +141,7 @@ function moveBalls(seconds) {
   // Work through a copy, because a ball that leaves is taken out of the list.
   for (const ball of [...balls]) {
     if (ball === held?.ball) continue;
-    const exit = advance(ball, bounds, portals, seconds);
+    const exit = advance(ball, bounds, portals, seconds, gravity());
     if (exit) {
       // Remove first, then send. On the next step this window has no such ball,
       // so it cannot cross, or be sent, a second time.
@@ -133,7 +153,10 @@ function moveBalls(seconds) {
     }
   }
   for (let i = 0; i < balls.length; i++) {
-    for (let j = i + 1; j < balls.length; j++) collidePair(balls[i], balls[j]);
+    for (let j = i + 1; j < balls.length; j++) {
+      collidePair(balls[i], balls[j]);
+      if (settings.hasGravity && balls[i] !== held?.ball && balls[j] !== held?.ball) separate(balls[i], balls[j]);
+    }
   }
 }
 
@@ -160,12 +183,13 @@ let frame = requestAnimationFrame(function tick(time) {
   lastTime = time;
 
   checkBounds();
-  moveBalls(seconds);
+  if (!settings.isPaused) moveBalls(seconds);
   sendGhosts();
   const now = sharedNow();
+  trails.record(calmMotion.matches ? [] : balls, now);
   for (const [key, ghost] of ghosts) if (ghost.until < now) ghosts.delete(key);
   const glow = calmMotion.matches ? 0.5 : (Math.sin(time / 280) + 1) / 2;
-  court.draw({ bounds, portals, balls, ghosts: ghosts.values(), glow });
+  court.draw({ bounds, portals, balls, ghosts: ghosts.values(), trail: trails.pieces(now), glow });
   updateSpeed();
 });
 
@@ -258,13 +282,15 @@ function updatePanel() {
   $('elsewhere').textContent = elsewhere;
   $('spawn').disabled = balls.length + elsewhere >= MAX_BALLS;
   $('second').hidden = count > 0;
+  $('pause').textContent = settings.isPaused ? 'Resume' : 'Pause';
+  $('gravity').textContent = settings.hasGravity ? 'Gravity on' : 'Gravity off';
   // Keep the panel clear of an open left edge, where balls come in.
   const isOpen = (side) => portals.some((p) => p.side === side);
   $('panel').classList.toggle('on-right', isOpen('left') && !isOpen('right'));
 }
 
 function updateSpeed() {
-  const fastest = Math.max(0, ...balls.map((ball) => Math.hypot(ball.vx, ball.vy)));
+  const fastest = settings.isPaused ? 0 : Math.max(0, ...balls.map((ball) => Math.hypot(ball.vx, ball.vy)));
   $('speed').textContent = Math.round(fastest / 10) * 10;
 }
 
@@ -277,6 +303,8 @@ function say(text, duration = 2500, isAtLeft = false) {
 }
 
 $('spawn').addEventListener('click', spawnBall);
+$('pause').addEventListener('click', () => change({ isPaused: !settings.isPaused }));
+$('gravity').addEventListener('click', () => change({ hasGravity: !settings.hasGravity }));
 $('reset').addEventListener('click', () => {
   network.clearAll();
   removeBalls();

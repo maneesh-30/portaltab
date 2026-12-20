@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enterFrom, findPortals, leaveThrough } from '../js/geometry.js';
-import { advance, collidePair, flickVelocity, MAX_SPEED, RADIUS } from '../js/physics.js';
+import { advance, collidePair, flickVelocity, GRAVITY, MAX_SPEED, RADIUS, separate } from '../js/physics.js';
+import { Trails, TRAIL_TIME } from '../js/trail.js';
 import { ACCEPT_WITHIN, GIVE_UP_AFTER, Network, PEER_TIMEOUT } from '../js/network.js';
 
 const box = (id, x, y, width = 800, height = 600) => ({ id, x, y, width, height });
@@ -186,4 +187,34 @@ test('when a window closes, exactly one other adopts its balls', () => {
   const before = room.log.length;
   a.network.announce();
   assert.equal(room.log.length, before, 'a closed window stays quiet');
+});
+
+test('gravity brings a ball to rest on the floor, and through an opening below', () => {
+  const size = { width: 800, height: 600 };
+  const ball = ballAt(400, 100, 0, 0);
+  for (let i = 0; i < 60 * 60; i++) advance(ball, size, [], 1 / 60, GRAVITY);
+  assert.ok(Math.abs(ball.y - (600 - RADIUS)) < 1, `rests at ${ball.y}`);
+  const below = [{ side: 'bottom', peerId: 'b', from: 0, to: 800 }];
+  assert.equal(advance(ballAt(400, 100, 0, 0), size, below, 2, GRAVITY), below[0]);
+});
+
+test('a ball resting on another does not sink into it', () => {
+  const size = { width: 800, height: 600 };
+  const [low, high] = [ballAt(400, 574, 0, 0), ballAt(400, 522, 0, 0)];
+  for (let i = 0; i < 600; i++) {
+    for (const ball of [low, high]) advance(ball, size, [], 1 / 60, GRAVITY);
+    collidePair(low, high);
+    separate(low, high);
+  }
+  assert.ok(low.y - high.y > RADIUS * 2 - 3, `${low.y - high.y} apart`);
+});
+
+test('a trail fades after its ball has gone', () => {
+  const trails = new Trails();
+  trails.record([{ id: 'a', x: 0, y: 0 }], 0);
+  trails.record([{ id: 'a', x: 10, y: 0 }], 16);
+  assert.equal([...trails.pieces(16)].length, 1);
+  assert.equal([...trails.pieces(16)][0].strength, 1);
+  trails.record([], 17 + TRAIL_TIME);
+  assert.equal([...trails.pieces(17 + TRAIL_TIME)].length, 0);
 });

@@ -57,6 +57,7 @@ button:disabled { opacity: .5; cursor: default; }
 #second { margin-bottom: 8px; color: var(--board); background: var(--optic); border-color: var(--optic); }
 #second:hover { background: #f1ff9c; }
 .row { display: flex; gap: 8px; }
+.row + .row { margin-top: 8px; }
 :focus-visible { outline: 3px solid var(--optic); outline-offset: 2px; }
 
 #help, #message {

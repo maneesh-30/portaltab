@@ -7,6 +7,7 @@ import { isHorizontal } from './geometry.js';
 
 export const RADIUS = 26;
 export const MAX_SPEED = 2800;
+export const GRAVITY = 1400; // px per second, per second, when it is switched on
 const CRUISE_SPEED = 220; // drag stops here, so a rally never quite dies
 const DRAG = 0.22; // share of the extra speed lost per second
 const BOUNCE = 0.96;
@@ -18,12 +19,13 @@ const STEP = 1 / 240;
  *
  * @returns the portal the ball's centre went through, or null
  */
-export function advance(ball, size, portals, seconds) {
+export function advance(ball, size, portals, seconds, gravity = 0) {
   let left = seconds;
   while (left > 0) {
     const dt = Math.min(STEP, left);
     left -= dt;
     applyDrag(ball, dt);
+    ball.vy += gravity * dt;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.angle += (ball.vx / RADIUS) * dt;
@@ -92,6 +94,18 @@ export function collidePair(a, b) {
   a.vy -= closing * ny;
   b.vx += closing * nx;
   b.vy += closing * ny;
+}
+
+/** Moves overlapping balls apart. Without this, gravity would sink a pile into itself. */
+export function separate(a, b) {
+  const distance = Math.hypot(b.x - a.x, b.y - a.y);
+  const overlap = RADIUS * 2 - distance;
+  if (overlap <= 0 || distance === 0) return;
+  const [x, y] = [((b.x - a.x) / distance) * overlap / 2, ((b.y - a.y) / distance) * overlap / 2];
+  a.x -= x;
+  a.y -= y;
+  b.x += x;
+  b.y += y;
 }
 
 /** Keeps a ball inside after the window has been made smaller. */

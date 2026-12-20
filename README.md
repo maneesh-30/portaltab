@@ -45,6 +45,8 @@ Both windows were recorded at the same time and placed as they were on the scree
 - **One court behind all the windows.** The lines are fixed to the desktop, so each window is a view of the same court, and lines carry on from one to the next
 - **No popping.** While the ball is on the edge, each window draws its half
 - Several balls at once, and they bounce off each other
+- **Gravity** and **Pause** work in every window at once, and a window you open later joins in
+- A fast ball leaves a streak behind it, unless you have asked your system for less motion
 
 Arrow keys push the balls in the window you are using.
 
@@ -72,6 +74,7 @@ Every story in the brief is done, with the optional ones:
 | `js/physics.js` | Movement, bounces and flicks |
 | `js/network.js` | Messages, heartbeat, and making sure a ball exists exactly once |
 | `js/court.js` | Drawing |
+| `js/trail.js` | The streak behind a fast ball |
 | `js/main.js` | The frame loop, user input and the panel |
 | `tests/portaltab.test.js` | Tests for everything that does not need a browser |
 
